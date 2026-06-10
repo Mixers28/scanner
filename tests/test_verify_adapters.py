@@ -212,6 +212,31 @@ class AuthenticodeHelpersTests(unittest.TestCase):
         self.assertEqual(result.publisher, "Microsoft Corporation")
         self.assertTrue(result.is_os_binary)
 
+    @patch("scanner.verify.windows_authenticode.subprocess.run")
+    @patch("scanner.verify.windows_authenticode.locate_powershell", return_value="powershell.exe")
+    def test_path_passed_via_env_not_command_line(
+        self,
+        mock_locate,
+        mock_run,
+    ) -> None:
+        """The target path must be handed to PowerShell via the environment.
+
+        Interpolating it into the command line would (a) break arg binding and
+        (b) allow a malicious file name to execute as PowerShell code.
+        """
+        from scanner.verify.windows_authenticode import _TARGET_ENV_VAR
+
+        mock_run.return_value = MagicMock(returncode=0, stdout="{}", stderr="")
+        malicious = r"C:\nope'; Write-Output PWNED; '"
+        run_authenticode_check(malicious)
+
+        args, kwargs = mock_run.call_args
+        argv = args[0]
+        # The path must NOT appear as a command-line argument.
+        self.assertNotIn(malicious, argv)
+        # It must be passed through the dedicated environment variable.
+        self.assertEqual(kwargs["env"][_TARGET_ENV_VAR], malicious)
+
 
 if __name__ == "__main__":
     unittest.main()

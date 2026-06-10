@@ -3,10 +3,32 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+# host_id is used as a SQLite filename, so it must never contain path
+# separators, parent-directory references, or other filesystem-significant
+# characters. Anything outside this allowlist is rejected to prevent an agent
+# from writing databases outside the hub data directory (path traversal).
+_HOST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
+
+
+def sanitize_host_id(host_id: str) -> str:
+    """Validate a host_id for safe use as a filename component.
+
+    Raises ValueError if the value contains anything that could escape the
+    data directory or is otherwise unsafe as a filename.
+    """
+    if not isinstance(host_id, str) or not _HOST_ID_RE.match(host_id):
+        raise ValueError(f"invalid host_id: {host_id!r}")
+    if host_id in (".", ".."):
+        raise ValueError(f"invalid host_id: {host_id!r}")
+    return host_id
+
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS incident (
@@ -37,7 +59,7 @@ class HubStore:
 
     def put_incident(self, host_id: str, incident_data: dict[str, Any]) -> None:
         now = datetime.now(timezone.utc).isoformat()
-        with self._conn(host_id) as conn:
+        with closing(self._conn(host_id)) as conn, conn:
             conn.execute(
                 """INSERT OR REPLACE INTO incident
                    (incident_id, host_id, severity, score,
@@ -65,7 +87,7 @@ class HubStore:
         hosts = []
         for db_file in sorted(self._data_dir.glob("*.db")):
             host_id = db_file.stem
-            with self._conn(host_id) as conn:
+            with closing(self._conn(host_id)) as conn:
                 meta = conn.execute(
                     "SELECT last_seen_ts, mode FROM host_meta WHERE host_id = ?",
                     (host_id,),
@@ -86,10 +108,11 @@ class HubStore:
         host_id: str,
         limit: int = 200,
     ) -> list[dict[str, Any]]:
+        host_id = sanitize_host_id(host_id)
         db_file = self._data_dir / f"{host_id}.db"
         if not db_file.exists():
             return []
-        with self._conn(host_id) as conn:
+        with closing(self._conn(host_id)) as conn:
             rows = conn.execute(
                 "SELECT incident_json FROM incident"
                 " ORDER BY updated_ts DESC LIMIT ?",
@@ -100,6 +123,7 @@ class HubStore:
     # ── internal ───────────────────────────────────────────────────
 
     def _conn(self, host_id: str) -> sqlite3.Connection:
+        host_id = sanitize_host_id(host_id)
         db_path = self._data_dir / f"{host_id}.db"
         conn = sqlite3.connect(db_path)
         conn.row_factory = sqlite3.Row

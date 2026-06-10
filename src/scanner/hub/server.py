@@ -51,7 +51,12 @@ def create_app(store: Any, api_key: str):  # type: ignore[return]
     ) -> dict[str, bool]:
         payload: dict = await request.json()
         host_id = payload.get("host_id", "unknown")
-        store.put_incident(host_id, payload)
+        if "incident_id" not in payload:
+            raise HTTPException(status_code=400, detail="incident_id is required")
+        try:
+            store.put_incident(host_id, payload)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
         logger.info("Received incident from host=%s severity=%s",
                     host_id, payload.get("severity"))
         return {"ok": True}
@@ -66,7 +71,10 @@ def create_app(store: Any, api_key: str):  # type: ignore[return]
         limit: int = 200,
         _: None = Depends(_check_key),
     ) -> list[dict[str, Any]]:
-        return store.list_incidents(host_id, limit)
+        try:
+            return store.list_incidents(host_id, limit)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
 
     return app
 

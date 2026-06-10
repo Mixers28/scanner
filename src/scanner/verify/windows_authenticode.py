@@ -8,14 +8,21 @@ still performing a real OS-backed signature evaluation on Windows hosts.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
 
+# Name of the environment variable used to hand the target path to the
+# PowerShell child process. Passing the path out-of-band (rather than
+# interpolating it into the command text) prevents a malicious file name
+# containing PowerShell metacharacters from being executed as code.
+_TARGET_ENV_VAR = "SCANNER_AUTHENTICODE_TARGET"
+
 _POWERSHELL_SCRIPT = r"""
-$sig = Get-AuthenticodeSignature -LiteralPath $args[0]
+$sig = Get-AuthenticodeSignature -LiteralPath $env:SCANNER_AUTHENTICODE_TARGET
 [pscustomobject]@{
   Status = [string]$sig.Status
   StatusMessage = [string]$sig.StatusMessage
@@ -78,6 +85,11 @@ def run_authenticode_check(image_path: str, powershell_exe: str | None = None) -
     if not ps:
         raise RuntimeError("PowerShell is not available")
 
+    # Hand the path to PowerShell via the environment, never via the command
+    # line, so the file name cannot be interpreted as part of the script.
+    child_env = dict(os.environ)
+    child_env[_TARGET_ENV_VAR] = str(Path(image_path))
+
     completed = subprocess.run(
         [
             ps,
@@ -87,11 +99,11 @@ def run_authenticode_check(image_path: str, powershell_exe: str | None = None) -
             "Bypass",
             "-Command",
             _POWERSHELL_SCRIPT,
-            str(Path(image_path)),
         ],
         capture_output=True,
         check=False,
         text=True,
+        env=child_env,
     )
     if completed.returncode != 0:
         stderr = completed.stderr.strip() or completed.stdout.strip()
