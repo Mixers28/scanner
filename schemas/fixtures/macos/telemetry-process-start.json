@@ -1,0 +1,25 @@
+{
+  "contract_type": "telemetry_event",
+  "schema_version": "1.0.0",
+  "event_id": "33333333-3333-4333-8333-333333333334",
+  "device_id": "33333333-3333-4333-8333-333333333331",
+  "agent_sequence": 78,
+  "observed_at": "2026-07-14T08:03:00Z",
+  "received_at": null,
+  "platform": "macos",
+  "event_type": "process_start",
+  "source_adapter": "macos-endpoint-security",
+  "source_version": "development-1",
+  "coverage_quality": "partial",
+  "priority": "normal",
+  "process_instance_id": "33333333-3333-4333-8333-333333333333",
+  "contains_sensitive_data": false,
+  "payload": {
+    "identity_id": "33333333-3333-4333-8333-333333333332",
+    "audit_token_pidversion": 7,
+    "signing_id": "com.example.helper",
+    "team_id": "ABCDE12345",
+    "is_platform_binary": false,
+    "limitation": "Network correlation adapter is not enabled."
+  }
+}

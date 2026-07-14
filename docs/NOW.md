@@ -1,70 +1,48 @@
-# NOW - Working Memory (WM)
+# NOW — Active Work
 
-> This file captures the current focus / sprint.
-> It should always describe what we're doing right now.
+Status: Active
+Last updated: 2026-07-14
+Active branch: `main`
 
-<!-- SUMMARY_START -->
-**Current Focus (auto-maintained by Agent):**
-- Sprints 0–6 complete. Core scanner, reporting, export, and service orchestration are implemented.
-- Verification subsystem now has a real Windows Authenticode-backed `signature` adapter instead of the old stub.
-- Full test suite is green at 227 tests plus 13 subtests.
-- `handoffkit` has been removed from the active repo workflow; memory is maintained directly in docs.
-- Next: add real malware validation adapters, starting with Windows Defender, then optional YARA.
-<!-- SUMMARY_END -->
+## Current objective
 
----
+Deploy and verify the P1 manager foundation on the private Coolify server, then begin the PostgreSQL data model.
 
-## Current Objective
+## Completed
 
-Continue hardening the verification subsystem so it combines real signer trust evaluation with local malware detection on Windows.
+- [x] P0-T1: Approve the cross-platform, self-hosted scope.
+- [x] Promote `docs/CROSS_PLATFORM_BUILD_PLAN.md` to canonical source of truth.
+- [x] Archive superseded Windows-MVP and legacy workflow documents.
+- [x] Refresh active specification, invariants, project context, sprint pointer, and repository guidance.
+- [x] P0-T2: Define the threat, privacy, trust-boundary, and detection-claim model.
+- [x] P0-T3: Define JSON Schema Draft 2020-12 contracts and cross-platform fixtures.
+- [x] Add automated schema and negative contract tests.
+- [x] Implement the P1-T1 manager scaffold with API, worker, PostgreSQL, and frontend services.
+- [x] Validate the Coolify Compose configuration and manager health behavior.
+- [x] Build and run the complete manager stack locally with all services healthy.
+- [x] Verify loopback-only HTTP access, non-root manager processes, dependency failure/recovery, and PostgreSQL persistence across container recreation.
 
----
+## Next deliverables
 
-## Active Branch
+- [ ] Deploy `manager/docker-compose.coolify.yml` to the private Coolify server.
+- [ ] Confirm only API/frontend receive domains and worker/PostgreSQL remain private.
+- [ ] Confirm failed health checks are visible and PostgreSQL data survives a redeploy.
+- [ ] Configure encrypted off-server PostgreSQL backups before real enrollment.
+- [ ] P1-T2: Implement PostgreSQL entities, indexes, migrations, rollback tests, and retention foundations.
+- [ ] P1-T3: Implement authenticated enrollment and schema-validated ingestion.
+- [ ] Decide whether the common agent supervisor begins in Python or Go while native adapters remain platform-specific.
+- [ ] Run Wazuh on a small test set as a telemetry and noise benchmark.
 
-- `main`
+## Guardrails
 
----
+- Do not add more rules to the legacy point-scoring engine.
+- Do not extend the existing hub.
+- Do not delete the legacy code until the P0 contracts identify what is reusable.
+- Do not begin deep Linux or macOS integrations before one real Windows event completes the new end-to-end pipeline.
+- Keep high-confidence detections active during learning.
+- Do not describe the P1 worker shell as an analysis engine; it performs dependency health only.
+- Do not expose PostgreSQL or the worker through host ports or Coolify domains.
 
-## What We Are Working On Right Now
+## Next executable action
 
-- [x] S5-T1: Verification adapter framework.
-- [x] S5-T2: Verification cache and timeout budget.
-- [x] S5-T3: Report renderer (JSON + HTML + text with plain-language summary).
-- [x] S6-T1: Service orchestrator and status CLI.
-- [x] S6-T2: Windows service runtime path (win_service.py, install/uninstall).
-- [x] S6-T3: Soak and performance validation scaffold (tests/test_soak_performance.py).
-- [x] export-report CLI command (src/scanner/__main__.py).
-- [x] E2E pipeline integration tests covering Scenarios A/B/C (tests/test_e2e_pipeline.py).
-- [x] Replace verification signature stub with a real Windows Authenticode-backed adapter.
-- [x] Persist service status and verification evidence cleanly through CLI/report export paths.
-- [x] Remove repo-local `handoffkit` workflow/tests and replace VS Code tasks with scanner-relevant utilities.
-
----
-
-## Next Small Deliverables
-
-- Add `WindowsDefenderAdapter` for real local malware scanning of suspicious files.
-- Decide adapter verdict mapping and evidence schema for Defender detections, scan failures, and unavailable-engine cases.
-- Add optional `YaraAdapter` behind config after Defender is stable.
-- Run Windows-host smoke tests for Authenticode on a known Microsoft-signed binary, a known unsigned file, and a tampered sample if available.
-- Manual 24h soak run on target Windows host: `PYTHONPATH=src python3 -m scanner run --db soak_test.db`
-- Install pywin32 on Windows and smoke-test `PYTHONPATH=src python3 -m scanner install-service`.
-
----
-
-## Drift Guards (keep NOW fresh)
-
-- Keep NOW to 5–12 active tasks; remove completed items.
-- After each completed step/ticket, run micro-checkpoint writeback (`NOW.md` + `SESSION_NOTES.md`).
-- Refresh summary blocks every session.
-- Move stable decisions into PROJECT_CONTEXT.
-
----
-
-## Notes / Scratchpad
-
-- Scanner is local/offline first; avoid cloud dependencies in MVP.
-- Alerts must be interpretable by non-technical users before adding advanced detail.
-- The `signature` adapter now shells to `Get-AuthenticodeSignature` on Windows and normalizes trust status into `clean` / `suspicious` / `unknown`.
-- Immediate next coding slice: implement `WindowsDefenderAdapter`, then update export/reporting tests to show concrete malware-engine evidence.
+Deploy the locally accepted P1-T1 Compose resource in Coolify and record the topology, HTTPS, health visibility, persistence, and backup smoke-test results.

@@ -1,0 +1,563 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://scanner.local/schemas/scanner-contracts-v1.schema.json",
+  "title": "Scanner cross-platform contracts v1",
+  "version": "1.0.0",
+  "description": "Versioned contracts exchanged between Scanner agents and the manager.",
+  "oneOf": [
+    { "$ref": "#/$defs/device" },
+    { "$ref": "#/$defs/agentHealth" },
+    { "$ref": "#/$defs/processIdentity" },
+    { "$ref": "#/$defs/processInstance" },
+    { "$ref": "#/$defs/telemetryEvent" },
+    { "$ref": "#/$defs/finding" },
+    { "$ref": "#/$defs/incident" }
+  ],
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "boundedString": {
+      "type": "string",
+      "maxLength": 4096
+    },
+    "shortString": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "platform": {
+      "type": "string",
+      "enum": ["windows", "linux", "macos"]
+    },
+    "coverageQuality": {
+      "type": "string",
+      "enum": ["complete", "partial", "permission_denied", "degraded", "dropped"]
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["info", "low", "medium", "high", "critical"]
+    },
+    "baseContract": {
+      "type": "object",
+      "properties": {
+        "contract_type": { "type": "string" },
+        "schema_version": { "const": "1.0.0" }
+      },
+      "required": ["contract_type", "schema_version"]
+    },
+    "evidenceReference": {
+      "type": "object",
+      "properties": {
+        "event_id": { "$ref": "#/$defs/uuid" },
+        "observed_at": { "$ref": "#/$defs/timestamp" },
+        "description": { "$ref": "#/$defs/boundedString" },
+        "coverage_quality": { "$ref": "#/$defs/coverageQuality" }
+      },
+      "required": ["event_id", "observed_at", "description", "coverage_quality"],
+      "additionalProperties": false
+    },
+    "recommendedAction": {
+      "type": "object",
+      "properties": {
+        "action_id": { "$ref": "#/$defs/shortString" },
+        "label": { "$ref": "#/$defs/shortString" },
+        "description": { "$ref": "#/$defs/boundedString" },
+        "reversible": { "type": "boolean" },
+        "requires_confirmation": { "type": "boolean" }
+      },
+      "required": ["action_id", "label", "description", "reversible", "requires_confirmation"],
+      "additionalProperties": false
+    },
+    "device": {
+      "allOf": [
+        { "$ref": "#/$defs/baseContract" },
+        {
+          "type": "object",
+          "properties": {
+            "contract_type": { "const": "device" },
+            "schema_version": { "const": "1.0.0" },
+            "device_id": { "$ref": "#/$defs/uuid" },
+            "display_name": { "$ref": "#/$defs/shortString" },
+            "platform": { "$ref": "#/$defs/platform" },
+            "platform_version": { "$ref": "#/$defs/shortString" },
+            "architecture": { "$ref": "#/$defs/shortString" },
+            "agent_version": { "$ref": "#/$defs/shortString" },
+            "enrolled_at": { "$ref": "#/$defs/timestamp" },
+            "last_seen_at": { "$ref": "#/$defs/timestamp" },
+            "labels": {
+              "type": "object",
+              "propertyNames": { "maxLength": 64 },
+              "additionalProperties": { "type": "string", "maxLength": 256 },
+              "maxProperties": 32
+            }
+          },
+          "required": [
+            "device_id",
+            "display_name",
+            "platform",
+            "platform_version",
+            "architecture",
+            "agent_version",
+            "enrolled_at",
+            "last_seen_at",
+            "labels"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "agentHealth": {
+      "allOf": [
+        { "$ref": "#/$defs/baseContract" },
+        {
+          "type": "object",
+          "properties": {
+            "contract_type": { "const": "agent_health" },
+            "schema_version": { "const": "1.0.0" },
+            "health_id": { "$ref": "#/$defs/uuid" },
+            "device_id": { "$ref": "#/$defs/uuid" },
+            "observed_at": { "$ref": "#/$defs/timestamp" },
+            "overall_status": {
+              "type": "string",
+              "enum": ["healthy", "degraded", "unhealthy", "offline"]
+            },
+            "agent_version": { "$ref": "#/$defs/shortString" },
+            "cpu_percent": { "type": "number", "minimum": 0, "maximum": 100 },
+            "memory_bytes": { "type": "integer", "minimum": 0 },
+            "local_store_bytes": { "type": "integer", "minimum": 0 },
+            "spool_events": { "type": "integer", "minimum": 0 },
+            "dropped_events": { "type": "integer", "minimum": 0 },
+            "last_upload_at": {
+              "oneOf": [
+                { "$ref": "#/$defs/timestamp" },
+                { "type": "null" }
+              ]
+            },
+            "clock_skew_seconds": { "type": "number" },
+            "sensors": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": { "$ref": "#/$defs/shortString" },
+                  "version": { "$ref": "#/$defs/shortString" },
+                  "status": {
+                    "type": "string",
+                    "enum": ["healthy", "degraded", "permission_denied", "disabled", "error"]
+                  },
+                  "coverage_quality": { "$ref": "#/$defs/coverageQuality" },
+                  "last_event_at": {
+                    "oneOf": [
+                      { "$ref": "#/$defs/timestamp" },
+                      { "type": "null" }
+                    ]
+                  },
+                  "message": { "$ref": "#/$defs/boundedString" }
+                },
+                "required": ["name", "version", "status", "coverage_quality", "last_event_at", "message"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "health_id",
+            "device_id",
+            "observed_at",
+            "overall_status",
+            "agent_version",
+            "cpu_percent",
+            "memory_bytes",
+            "local_store_bytes",
+            "spool_events",
+            "dropped_events",
+            "last_upload_at",
+            "clock_skew_seconds",
+            "sensors"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "processIdentity": {
+      "allOf": [
+        { "$ref": "#/$defs/baseContract" },
+        {
+          "type": "object",
+          "properties": {
+            "contract_type": { "const": "process_identity" },
+            "schema_version": { "const": "1.0.0" },
+            "identity_id": { "$ref": "#/$defs/uuid" },
+            "device_id": { "$ref": "#/$defs/uuid" },
+            "platform": { "$ref": "#/$defs/platform" },
+            "canonical_path": { "$ref": "#/$defs/boundedString" },
+            "file_identity": {
+              "oneOf": [
+                { "$ref": "#/$defs/shortString" },
+                { "type": "null" }
+              ]
+            },
+            "sha256": {
+              "oneOf": [
+                { "$ref": "#/$defs/sha256" },
+                { "type": "null" }
+              ]
+            },
+            "trust_state": {
+              "type": "string",
+              "enum": [
+                "unknown",
+                "unsigned",
+                "invalid_signature",
+                "trusted_signature",
+                "ad_hoc_signature",
+                "notarized",
+                "platform_binary"
+              ]
+            },
+            "publisher": {
+              "oneOf": [
+                { "$ref": "#/$defs/shortString" },
+                { "type": "null" }
+              ]
+            },
+            "signing_identifier": {
+              "oneOf": [
+                { "$ref": "#/$defs/shortString" },
+                { "type": "null" }
+              ]
+            },
+            "first_seen_at": { "$ref": "#/$defs/timestamp" },
+            "last_seen_at": { "$ref": "#/$defs/timestamp" },
+            "coverage_quality": { "$ref": "#/$defs/coverageQuality" }
+          },
+          "required": [
+            "identity_id",
+            "device_id",
+            "platform",
+            "canonical_path",
+            "file_identity",
+            "sha256",
+            "trust_state",
+            "publisher",
+            "signing_identifier",
+            "first_seen_at",
+            "last_seen_at",
+            "coverage_quality"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "processInstance": {
+      "allOf": [
+        { "$ref": "#/$defs/baseContract" },
+        {
+          "type": "object",
+          "properties": {
+            "contract_type": { "const": "process_instance" },
+            "schema_version": { "const": "1.0.0" },
+            "instance_id": { "$ref": "#/$defs/uuid" },
+            "device_id": { "$ref": "#/$defs/uuid" },
+            "identity_id": { "$ref": "#/$defs/uuid" },
+            "platform": { "$ref": "#/$defs/platform" },
+            "pid": { "type": "integer", "minimum": 0 },
+            "native_instance_key": { "$ref": "#/$defs/shortString" },
+            "started_at": { "$ref": "#/$defs/timestamp" },
+            "ended_at": {
+              "oneOf": [
+                { "$ref": "#/$defs/timestamp" },
+                { "type": "null" }
+              ]
+            },
+            "parent_instance_id": {
+              "oneOf": [
+                { "$ref": "#/$defs/uuid" },
+                { "type": "null" }
+              ]
+            },
+            "user": { "$ref": "#/$defs/shortString" },
+            "session_id": {
+              "oneOf": [
+                { "$ref": "#/$defs/shortString" },
+                { "type": "null" }
+              ]
+            },
+            "command_line": {
+              "oneOf": [
+                { "$ref": "#/$defs/boundedString" },
+                { "type": "null" }
+              ]
+            },
+            "command_line_redacted": { "type": "boolean" },
+            "coverage_quality": { "$ref": "#/$defs/coverageQuality" }
+          },
+          "required": [
+            "instance_id",
+            "device_id",
+            "identity_id",
+            "platform",
+            "pid",
+            "native_instance_key",
+            "started_at",
+            "ended_at",
+            "parent_instance_id",
+            "user",
+            "session_id",
+            "command_line",
+            "command_line_redacted",
+            "coverage_quality"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "telemetryEvent": {
+      "allOf": [
+        { "$ref": "#/$defs/baseContract" },
+        {
+          "type": "object",
+          "properties": {
+            "contract_type": { "const": "telemetry_event" },
+            "schema_version": { "const": "1.0.0" },
+            "event_id": { "$ref": "#/$defs/uuid" },
+            "device_id": { "$ref": "#/$defs/uuid" },
+            "agent_sequence": { "type": "integer", "minimum": 0 },
+            "observed_at": { "$ref": "#/$defs/timestamp" },
+            "received_at": {
+              "oneOf": [
+                { "$ref": "#/$defs/timestamp" },
+                { "type": "null" }
+              ]
+            },
+            "platform": { "$ref": "#/$defs/platform" },
+            "event_type": {
+              "type": "string",
+              "enum": [
+                "process_start",
+                "process_stop",
+                "network_connect",
+                "network_listen",
+                "persistence_change",
+                "security_control_change",
+                "privacy_permission_change",
+                "file_change",
+                "package_change",
+                "user_change",
+                "auth_event",
+                "antivirus_detection",
+                "sensor_state"
+              ]
+            },
+            "source_adapter": { "$ref": "#/$defs/shortString" },
+            "source_version": { "$ref": "#/$defs/shortString" },
+            "coverage_quality": { "$ref": "#/$defs/coverageQuality" },
+            "priority": {
+              "type": "string",
+              "enum": ["low", "normal", "high", "critical"]
+            },
+            "process_instance_id": {
+              "oneOf": [
+                { "$ref": "#/$defs/uuid" },
+                { "type": "null" }
+              ]
+            },
+            "contains_sensitive_data": { "type": "boolean" },
+            "payload": {
+              "type": "object",
+              "maxProperties": 128,
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "event_id",
+            "device_id",
+            "agent_sequence",
+            "observed_at",
+            "received_at",
+            "platform",
+            "event_type",
+            "source_adapter",
+            "source_version",
+            "coverage_quality",
+            "priority",
+            "process_instance_id",
+            "contains_sensitive_data",
+            "payload"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "finding": {
+      "allOf": [
+        { "$ref": "#/$defs/baseContract" },
+        {
+          "type": "object",
+          "properties": {
+            "contract_type": { "const": "finding" },
+            "schema_version": { "const": "1.0.0" },
+            "finding_id": { "$ref": "#/$defs/uuid" },
+            "device_id": { "$ref": "#/$defs/uuid" },
+            "rule_id": { "$ref": "#/$defs/shortString" },
+            "rule_version": { "$ref": "#/$defs/shortString" },
+            "title": { "$ref": "#/$defs/shortString" },
+            "severity": { "$ref": "#/$defs/severity" },
+            "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+            "status": {
+              "type": "string",
+              "enum": ["open", "correlated", "suppressed", "closed"]
+            },
+            "first_observed_at": { "$ref": "#/$defs/timestamp" },
+            "last_observed_at": { "$ref": "#/$defs/timestamp" },
+            "process_instance_id": {
+              "oneOf": [
+                { "$ref": "#/$defs/uuid" },
+                { "type": "null" }
+              ]
+            },
+            "facts": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 64,
+              "items": { "$ref": "#/$defs/boundedString" }
+            },
+            "inferences": {
+              "type": "array",
+              "maxItems": 32,
+              "items": { "$ref": "#/$defs/boundedString" }
+            },
+            "limitations": {
+              "type": "array",
+              "maxItems": 32,
+              "items": { "$ref": "#/$defs/boundedString" }
+            },
+            "evidence": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 128,
+              "items": { "$ref": "#/$defs/evidenceReference" }
+            }
+          },
+          "required": [
+            "finding_id",
+            "device_id",
+            "rule_id",
+            "rule_version",
+            "title",
+            "severity",
+            "confidence",
+            "status",
+            "first_observed_at",
+            "last_observed_at",
+            "process_instance_id",
+            "facts",
+            "inferences",
+            "limitations",
+            "evidence"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "incident": {
+      "allOf": [
+        { "$ref": "#/$defs/baseContract" },
+        {
+          "type": "object",
+          "properties": {
+            "contract_type": { "const": "incident" },
+            "schema_version": { "const": "1.0.0" },
+            "incident_id": { "$ref": "#/$defs/uuid" },
+            "device_ids": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/uuid" }
+            },
+            "finding_ids": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 256,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/uuid" }
+            },
+            "title": { "$ref": "#/$defs/shortString" },
+            "severity": { "$ref": "#/$defs/severity" },
+            "status": {
+              "type": "string",
+              "enum": ["open", "acknowledged", "investigating", "resolved", "false_positive"]
+            },
+            "created_at": { "$ref": "#/$defs/timestamp" },
+            "updated_at": { "$ref": "#/$defs/timestamp" },
+            "dimensions": {
+              "type": "object",
+              "properties": {
+                "behavior_risk": {
+                  "type": "string",
+                  "enum": ["expected", "unusual", "highly_unusual", "unknown"]
+                },
+                "signature_trust": {
+                  "type": "string",
+                  "enum": ["trusted", "untrusted", "mixed", "unknown", "not_applicable"]
+                },
+                "malware_verdict": {
+                  "type": "string",
+                  "enum": ["not_detected", "detected", "scan_failed", "not_scanned", "mixed"]
+                },
+                "coverage_confidence": {
+                  "type": "string",
+                  "enum": ["high", "medium", "low", "unknown"]
+                }
+              },
+              "required": ["behavior_risk", "signature_trust", "malware_verdict", "coverage_confidence"],
+              "additionalProperties": false
+            },
+            "summary": {
+              "type": "object",
+              "properties": {
+                "what_happened": { "$ref": "#/$defs/boundedString" },
+                "why_it_matters": { "$ref": "#/$defs/boundedString" },
+                "observed_facts": { "$ref": "#/$defs/boundedString" },
+                "uncertainty": { "$ref": "#/$defs/boundedString" },
+                "coverage": { "$ref": "#/$defs/boundedString" }
+              },
+              "required": ["what_happened", "why_it_matters", "observed_facts", "uncertainty", "coverage"],
+              "additionalProperties": false
+            },
+            "recommended_actions": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "items": { "$ref": "#/$defs/recommendedAction" }
+            }
+          },
+          "required": [
+            "incident_id",
+            "device_ids",
+            "finding_ids",
+            "title",
+            "severity",
+            "status",
+            "created_at",
+            "updated_at",
+            "dimensions",
+            "summary",
+            "recommended_actions"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  }
+}

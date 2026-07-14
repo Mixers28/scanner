@@ -1,91 +1,67 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for coding agents working in this repository.
 
-## What this project is
+## Source of truth
 
-`scanner` is a local, offline-first Windows security monitor. It learns normal process/network/resource behavior during a baseline period, then flags anomalies in plain language for non-technical users. Key constraints from `docs/INVARIANTS.md`:
+Read these files in order before making architectural or implementation changes:
 
-- No required cloud/backend dependency — fully offline MVP.
-- No automatic destructive remediation in MVP — user must approve responses.
-- Reports always lead with plain-language explanation; technical detail is secondary.
-- `SPEC.md` is canonical. `spec_v01.md` is reference only. If they conflict, follow `SPEC.md`.
+1. `docs/CROSS_PLATFORM_BUILD_PLAN.md` — canonical product, architecture, contracts, delivery plan, and acceptance gates.
+2. `docs/INVARIANTS.md` — concise active guardrails.
+3. `docs/PROJECT_CONTEXT.md` — current decisions and repository reality.
+4. `docs/NOW.md` — current objective and next executable action.
+5. Recent entries in `docs/SESSION_NOTES.md`.
 
-## Commands
+If any active document conflicts with the cross-platform build plan, the cross-platform build plan wins. Files below `docs/archive/` are historical and not active requirements.
+
+## What the project is
+
+Scanner is becoming a private, self-hosted security flight recorder and anomaly monitor for personally managed Windows, Linux, and macOS systems.
+
+- A manager runs on a private Coolify server.
+- Agents use native or established platform sensors.
+- Agents retain local resilience, bounded spooling, high-confidence rules, and feature calculation.
+- The manager correlates events across time and devices and presents evidence-led incidents.
+- Scanner complements native antivirus; it does not replace it.
+- Behavioral anomaly, signature trust, malware verdict, and sensor coverage remain separate.
+
+## Repository transition
+
+`src/scanner/` implements the superseded Windows-only prototype. It remains useful as regression evidence and for selective reuse. New manager work lives in `src/scanner_manager/`; neither package alone defines the complete target architecture.
+
+Before moving or deleting legacy code:
+
+1. Map legacy modules against Section 16 of the canonical plan.
+2. Add replacement tests before removing useful behavior.
+3. Preserve any legacy capability until its replacement passes the relevant acceptance gate.
+
+Do not extend the existing hub, Tkinter GUI, volatile baseline lifecycle, or point-score-only detection model.
+
+## Current commands
+
+The project requires Python 3.11 or newer.
 
 ```bash
-# Install (editable, dev mode)
-pip install -e ".[service,hub]"
-
-# Run all tests
+python -m pip install -e .
 python -m pytest -q
-
-# Run a single test file
-python -m pytest tests/test_anomaly_scoring.py -q
-
-# Run a single test by name
-python -m pytest tests/test_anomaly_scoring.py::test_hard_flag_escalation -q
-
-# Run scanner foreground (dev)
-PYTHONPATH=src python -m scanner run --db scanner.db
-
-# Check status
-PYTHONPATH=src python -m scanner status --db scanner.db
-
-# Export an incident report
-PYTHONPATH=src python -m scanner export-report --incident <id> --db scanner.db --formats json,html,text
-
-# Install / uninstall as Windows Service (requires pywin32)
-PYTHONPATH=src python -m scanner install-service
-PYTHONPATH=src python -m scanner uninstall-service
-
-# Start hub server (multi-host mode, requires scanner[hub])
-PYTHONPATH=src python -m scanner hub --api-key <key>
-
-# Launch GUI dashboard (requires tkinter)
-PYTHONPATH=src python -m scanner gui --db scanner.db
+docker compose --env-file manager/.env.example -f manager/docker-compose.coolify.yml config
 ```
 
-## Architecture
+These commands validate code and deployment structure only; passing them is not evidence that cross-platform detection efficacy gates are satisfied.
 
-The pipeline runs as a single background process (foreground dev or Windows Service) orchestrated by `service/orchestrator.py`:
+## Work rules
 
-```
-Collectors → Storage → Baseline → Anomaly → Verify → Reporting
-```
+- Follow the active sprint and ticket in `docs/NOW.md`.
+- Do not introduce deep platform integrations before their delivery phase.
+- Prefer established native sensors over custom kernel instrumentation.
+- Every event source must expose coverage and permission failures.
+- Do not use synthetic production-missing fields as end-to-end acceptance evidence.
+- Keep queues, samples, retention, and retries bounded.
+- Treat manager and agent schemas as versioned public contracts.
+- Add tests for changed behavior and real-host validation where the plan requires it.
+- Update `docs/NOW.md` and append `docs/SESSION_NOTES.md` after a completed ticket.
+- Update `docs/PROJECT_CONTEXT.md` only when a stable product or architecture decision changes.
 
-**Module responsibilities:**
+## Immediate focus
 
-| Package | Purpose |
-|---|---|
-| `collector/` | Polls process starts/stops (`process_collector`), network connections (`network_collector`), and per-process CPU/mem/IO (`resource_collector`). `rate_limiter` caps event ingestion. |
-| `storage/` | `SQLiteStorage` — single SQLite file, migration-versioned schema. Tables: `telemetry_event`, `baseline_profile`, `whitelist_entry`, `incident`, `verification_result`, `scanner_status`. |
-| `baseline/` | `BaselineModeManager` transitions `learning → monitor`. `BaselineAggregator` computes frequency/parent/network/resource norms. `BaselineSnapshotStore` persists versioned profiles. |
-| `whitelist/` | `rules.py` — three scopes: `program_allow`, `behavior_allow`, `temporary_allow`. `safety.py` enforces rails (no name-only rules; unsigned binaries in user-writable paths require hash). `proposals.py` auto-generates candidates from stable baseline behavior. |
-| `anomaly/` | `signals.py` evaluates signal codes against baseline. `scoring.py` maps signal points → severity (`info/warning/critical`), with hard-flag escalation. `incidents.py` deduplicates and manages cooldown. |
-| `verify/` | Adapter registry pattern (`adapters.py`). `windows_authenticode.py` shells to `Get-AuthenticodeSignature`. `cache.py` caches by file hash with TTL and enforces per-incident time budgets. |
-| `reporting/` | `renderer.py` — `build_plain_language_summary` + `render_json/html/text`. Every report must include user-facing explanation fields. |
-| `service/` | `orchestrator.py` — `ScannerService` wires the full lifecycle loop. `win_service.py` — pywin32 Windows Service wrapper. |
-| `common/` | `types.py` — `Severity`, `IncidentState`, `Verdict` enums, `ProcessIdentity`, `TelemetryEvent`. `config.py` — `DEFAULT_CONFIG` + `validate_config`. `identity.py` — path normalization and identity key derivation. |
-| `agent/` | `push.py` — `HubPushClient` forwards telemetry/incidents to an optional central hub. |
-| `hub/` | `server.py` — FastAPI hub for multi-host aggregation (optional; `scanner[hub]` extras). |
-| `gui/` | `app.py` — tkinter dashboard (optional; stdlib only). |
-
-## Data flow detail
-
-1. **`ScannerService.run()`** loops: collect → persist → baseline-ingest → anomaly-evaluate → verify → generate reports.
-2. Baseline stats accumulate per `identity_key` (derived from normalized image path + signer). After the learning window, mode transitions to `monitor` and anomaly scoring activates.
-3. An anomaly becomes an **incident** when `score_signals` assigns a severity. `IncidentManager` deduplicates by signature and applies cooldown before raising an alert.
-4. Verification adapters run against suspicious file paths; results are cached by file hash to avoid redundant scans. Current adapters: `signature` (Authenticode). Next planned: `WindowsDefenderAdapter`.
-5. Reports are rendered into `reports/` and can be re-exported any time via `export-report --incident <id>`.
-
-## Context gate (mandatory after each ticket)
-
-Per `docs/SPRINT_PLAN.md` rule 5, after every completed ticket:
-- Update `docs/NOW.md` (progress + next action).
-- Append to `docs/SESSION_NOTES.md` (what changed + why).
-- Update `docs/PROJECT_CONTEXT.md` only if a high-level decision changed.
-
-## Current sprint status
-
-See `docs/NOW.md` for current focus. As of the last session: sprints 0–6 complete, 227 tests passing. Next work: `WindowsDefenderAdapter`, then optional YARA adapter.
+Sprint P1 is active. The next action is deploying the manager Compose resource to Coolify and verifying domains, health visibility, PostgreSQL persistence, and backups. After that, implement P1-T2 migrations and the manager data model. Do not begin agent rewrites or claim analysis capability from the placeholder worker.

@@ -11,6 +11,8 @@ dependencies = ["psutil>=5.9,<8"]
 [project.optional-dependencies]
 service = ["pywin32"]
 hub = ["fastapi>=0.110,<1", "uvicorn>=0.29,<1"]
+manager = ["fastapi>=0.110,<1", "uvicorn>=0.29,<1"]
+test = ["pytest>=8,<10", "jsonschema[format]>=4.25,<5"]
 
 [project.scripts]
 scanner = "scanner.__main__:main"

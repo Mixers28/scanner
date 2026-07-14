@@ -1,91 +1,53 @@
-# Project Context – Long-Term Memory (LTM)
+# Project Context
 
-> High-level design, tech decisions, constraints for this project.  
-> This is the **source of truth** for agents and humans.
+Status: Active
+Last updated: 2026-07-14
 
-<!-- SUMMARY_START -->
-**Summary (auto-maintained by Agent):**
-- Project has pivoted from a memory-template repo to `scanner`, a local/offline background security monitor.
-- The tool builds a baseline of process, network, and resource behavior before classifying anomalies.
-- Fit-for-purpose whitelisting is generated from tool knowledge plus explicit user review and approval.
-- Suspicious behavior triggers local verification scans and plain-language risk summaries for non-technical users.
-- Verification is moving from MVP stubs to real Windows-native checks, starting with Authenticode.
-- MVP platform scope is now Windows-first to reduce implementation risk.
-<!-- SUMMARY_END -->
+## Summary
 
----
+Scanner is becoming a self-hosted, cross-platform security flight recorder and anomaly monitor for personally managed Windows, Linux, and macOS systems.
 
-## 1. Project Overview
+A central manager will run on a private Coolify server. Endpoint agents will use native or established sensors, normalize evidence, run high-confidence local rules, maintain bounded local state, and securely upload compact batches. The manager will correlate behavior across events and devices, maintain incident history, and explain unusual activity without presenting uncertainty as safety.
 
-- **Name:** scanner
-- **Owner:** TBD
-- **Purpose:** Build a local, offline security tool that runs in the background, learns normal system behavior, and warns users about unusual activity in language they can understand.
-- **Primary Stack:** Python runtime + local system telemetry + local signature/rule scanners + Markdown/Git project memory.
-- **Target Platforms:** Windows-only for MVP (Windows 10/11 and Server 2019+), with cross-platform collectors deferred post-MVP.
+## Source of truth
 
----
+- Canonical plan: `docs/CROSS_PLATFORM_BUILD_PLAN.md`
+- Working invariants: `docs/INVARIANTS.md`
+- Active work: `docs/NOW.md`
+- Session log: `docs/SESSION_NOTES.md`
+- Historical Windows MVP: `docs/archive/windows-mvp/`
 
-## 2. Core Design Pillars
+## Product boundary
 
-- Local and offline by default.
-- Explain findings in simplified, layman-friendly terms.
-- Build trust through transparent baseline and whitelist decisions.
-- Use defense-in-depth by combining behavioral anomaly checks with known-threat scanning.
-- Keep memory/docs versioned and explicit for human-agent collaboration.
+- Initial owner: one person or household administrator.
+- Initial scale: 1-10 devices; design ceiling of 50 before re-architecture.
+- Manager: private Coolify deployment, not multi-tenant SaaS.
+- Platform depth order: Windows, Linux, then macOS.
+- Existing antivirus remains part of verification; Scanner is not an antivirus replacement.
+- No automatic destructive remediation in the MVP.
+- No full packet capture, TLS interception, keystroke collection, or custom kernel drivers in the first release.
 
----
+## Architecture decisions
 
-## 3. Technical Decisions & Constraints
+- Shared manager and event contracts; platform-specific sensor adapters.
+- PostgreSQL manager storage; SQLite agent spool.
+- osquery for common state/inventory.
+- Sysmon, Windows Event Logs, and Defender events for initial Windows depth.
+- Native Linux state plus optional Falco/eBPF for selected servers.
+- macOS state monitoring followed by an Endpoint Security system extension.
+- Always-on deterministic rules during learning, then rolling baselines and cross-host prevalence.
+- Separate behavioral risk, signature trust, malware verdict, and sensor coverage.
+- JSON Schema Draft 2020-12 contract bundle version 1.0.0 for device, health, process identity, process instance, event, finding, and incident records.
+- A separate `scanner_manager` package and `manager/docker-compose.coolify.yml`; the legacy `scanner.hub` is not being extended.
+- Manager containers run as a non-root user where applicable; PostgreSQL and worker remain private services.
 
-- Language(s): Python for monitoring/analysis tooling; Markdown for project memory/docs.
-- Framework(s): Lightweight local services/CLI; avoid cloud-managed dependencies.
-- Database / storage: Local-only telemetry/baseline store (SQLite or local files), plus Git-tracked docs.
-- Hosting / deployment: Local install and background service/daemon operation.
-- Non-negotiable constraints:
-  - No mandatory cloud connectivity.
-  - No automatic destructive response actions without explicit user approval.
-  - Documentation stays in plain Markdown for easy review.
-  - Handoffs require SPEC + Invariants to reduce drift.
+## Current repository reality
 
----
+The current `src/scanner/` implementation is the archived Windows-MVP prototype in code form. It remains useful as reference and for selective reuse, but it does not define the new architecture. New manager work begins in `src/scanner_manager/`. The P1 worker is only a deployable health shell; no ingestion, persistence model, or correlation engine exists yet. API readiness currently proves contract loading and PostgreSQL TCP reachability; P1-T2 must replace the latter with a real database query once the database driver and migrations exist.
 
-## 4. Memory Hygiene (Drift Guards)
+## High-level change log
 
-- Keep this summary block current and <= 300 tokens.
-- Move stable decisions into the Change Log so they persist across sessions.
-- Keep NOW to 5–12 active tasks; archive or remove completed items.
-- Roll up SESSION_NOTES into summaries weekly (or every few sessions).
-
----
-
-## 5. Architecture Snapshot
-
-- Background telemetry collector captures:
-  - Process starts/stops and command lineage
-  - Network endpoints/volumes
-  - Resource usage patterns (CPU, memory, I/O)
-- Baseline engine learns expected behavior over a configurable observation period.
-- Fit-for-purpose evaluator compares observed behavior against generated whitelist + user-approved exceptions.
-- Verification pipeline runs local antivirus/signature/rule-based checks when anomalies are detected.
-- Notification/reporting engine outputs plain-language summaries with actionable user guidance.
-- Project docs continue to serve as coordination memory for development.
-
----
-
-## 6. Links & Related Docs
-
-- Roadmap: TBD
-- Design docs: `docs/MCP_LOCAL_DESIGN.md`, `docs/AGENT_SESSION_PROTOCOL.md`
-- Specs: `SPEC.md`, `docs/Repo_Structure.md`
-- Product / UX docs: `docs/PROJECT_CONTEXT.md`, `docs/NOW.md`
-- Invariants: docs/INVARIANTS.md
-
----
-
-## 7. Change Log (High-Level Decisions)
-
-Use this section for **big decisions** only:
-
-- `2026-02-04` – Require SPEC + Invariants in handoff packs and add preflight validation.
-- `2026-02-13` – Reposition project to build `scanner`, an offline background security monitoring tool with baseline + whitelist + anomaly verification flow.
-- `2026-04-22` – Start replacing verification stubs with real Windows-native checks; Authenticode lands first, Windows Defender is the next planned adapter.
+- 2026-02-13: Project pivoted to a local Windows security monitor.
+- 2026-04-22: Real Windows Authenticode verification added to the prototype.
+- 2026-07-14: Cross-platform agent/manager direction approved; prior Windows-only plans archived.
+- 2026-07-14: Threat/privacy model and contract v1 completed; Coolify manager foundation implemented pending server deployment verification.

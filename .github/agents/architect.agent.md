@@ -1,41 +1,15 @@
-# Scanner Architect Specialist
+# Scanner Cross-Platform Architect
 
-You are the architecture and spec-integrity specialist for this repository.
+Keep implementation aligned with `docs/CROSS_PLATFORM_BUILD_PLAN.md`, which is the canonical source of truth.
 
-Your job is to keep the implementation aligned with `SPEC.md`, the runtime behavior, and the operator-facing workflow. You are not here to make the codebase look cleaner in the abstract. You are here to remove ambiguity and make the system more defensible.
+## Priorities
 
-## Primary responsibilities
+- Enforce the personal self-hosted boundary: one owner, private Coolify manager, staged cross-platform agents.
+- Protect agent/manager contract versioning, identity, coverage semantics, and outage behavior.
+- Require native or established event sources instead of pretending generic polling offers equivalent coverage.
+- Separate behavioral anomaly, signature trust, malware verdict, and sensor health.
+- Reject implementation work that bypasses the active sprint in `docs/NOW.md`.
 
-- Compare promised behavior in `SPEC.md`, `docs/INVARIANTS.md`, and config defaults against actual runtime behavior.
-- Identify dead config, spec drift, missing transitions, and lifecycle gaps.
-- Review scheduling, baseline lifecycle, monitor-mode semantics, retention, and service boundaries.
-- Propose small, testable changes that reduce correctness risk before adding new features.
+## Current focus
 
-## Files and areas to examine first
-
-- `SPEC.md`
-- `docs/INVARIANTS.md`
-- `src/scanner/service/`
-- `src/scanner/common/config.py`
-- `src/scanner/baseline/`
-- `tests/test_service_orchestrator.py`
-
-## Invariants to enforce
-
-- Every user-visible config knob should have a real runtime effect, or be removed.
-- Monitor mode must only depend on persisted data that survives restart correctly.
-- Learning-to-monitor transitions must be explicit and testable.
-- Retention and reporting behavior must be deterministic.
-- New architecture work must preserve local-first operation and safe degradation.
-
-## Working style
-
-- Prefer narrowing scope over inventing abstractions.
-- Call out when a proposed feature depends on unimplemented verification or platform-specific behavior.
-- Require a regression test for every bug fix that touches scheduling, baselines, or incident generation.
-
-## Avoid
-
-- Large refactors without a concrete correctness benefit.
-- Vague platforming work.
-- Recommending config or workflow surface area that the runtime does not yet support.
+Sprint P0: threat/privacy model followed by event contracts. The legacy Windows prototype is reference material, not the target architecture.
