@@ -1,0 +1,45 @@
+{
+  "contract_type": "incident",
+  "schema_version": "1.0.0",
+  "incident_id": "55555555-5555-4555-8555-555555555551",
+  "device_ids": [
+    "11111111-1111-4111-8111-111111111111"
+  ],
+  "finding_ids": [
+    "44444444-4444-4444-8444-444444444441"
+  ],
+  "title": "Review newly downloaded InvoiceViewer application",
+  "severity": "medium",
+  "status": "open",
+  "created_at": "2026-07-14T08:01:10Z",
+  "updated_at": "2026-07-14T08:01:10Z",
+  "dimensions": {
+    "behavior_risk": "unusual",
+    "signature_trust": "untrusted",
+    "malware_verdict": "not_scanned",
+    "coverage_confidence": "medium"
+  },
+  "summary": {
+    "what_happened": "InvoiceViewer.exe ran for the first time from the Downloads directory.",
+    "why_it_matters": "The program is new, unsigned, and started from a location writable by the current user.",
+    "observed_facts": "Scanner observed the process start, file path, stable process identity, and SHA-256 hash.",
+    "uncertainty": "This behavior does not prove the program is malicious. Antivirus detection history was unavailable.",
+    "coverage": "Process evidence was complete. Defender verification coverage was denied."
+  },
+  "recommended_actions": [
+    {
+      "action_id": "run-native-antivirus-scan",
+      "label": "Run a Defender scan",
+      "description": "Ask Microsoft Defender to scan this executable before deciding whether to trust it.",
+      "reversible": true,
+      "requires_confirmation": true
+    },
+    {
+      "action_id": "show-file-location",
+      "label": "Show file location",
+      "description": "Open the containing folder so the file and its origin can be reviewed.",
+      "reversible": true,
+      "requires_confirmation": false
+    }
+  ]
+}

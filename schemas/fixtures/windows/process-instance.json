@@ -1,0 +1,18 @@
+{
+  "contract_type": "process_instance",
+  "schema_version": "1.0.0",
+  "instance_id": "11111111-1111-4111-8111-111111111113",
+  "device_id": "11111111-1111-4111-8111-111111111111",
+  "identity_id": "11111111-1111-4111-8111-111111111112",
+  "platform": "windows",
+  "pid": 4242,
+  "native_instance_key": "sysmon-process-guid:{11111111-2222-4333-8444-555555555555}",
+  "started_at": "2026-07-14T08:01:00Z",
+  "ended_at": null,
+  "parent_instance_id": "11111111-1111-4111-8111-111111111119",
+  "user": "local-user",
+  "session_id": "2",
+  "command_line": "invoiceviewer.exe --open [redacted-document]",
+  "command_line_redacted": true,
+  "coverage_quality": "complete"
+}

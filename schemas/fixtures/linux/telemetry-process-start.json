@@ -1,0 +1,24 @@
+{
+  "contract_type": "telemetry_event",
+  "schema_version": "1.0.0",
+  "event_id": "22222222-2222-4222-8222-222222222224",
+  "device_id": "22222222-2222-4222-8222-222222222221",
+  "agent_sequence": 501,
+  "observed_at": "2026-07-14T08:02:00Z",
+  "received_at": null,
+  "platform": "linux",
+  "event_type": "process_start",
+  "source_adapter": "linux-falco",
+  "source_version": "0.42.0",
+  "coverage_quality": "complete",
+  "priority": "normal",
+  "process_instance_id": "22222222-2222-4222-8222-222222222223",
+  "contains_sensitive_data": false,
+  "payload": {
+    "identity_id": "22222222-2222-4222-8222-222222222222",
+    "native_instance_key": "boot:8d4d-pid:812-start:9823412",
+    "executable": "/tmp/.update/worker",
+    "parent_executable": "/usr/bin/bash",
+    "container_id": null
+  }
+}

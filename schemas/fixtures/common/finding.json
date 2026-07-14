@@ -1,0 +1,35 @@
+{
+  "contract_type": "finding",
+  "schema_version": "1.0.0",
+  "finding_id": "44444444-4444-4444-8444-444444444441",
+  "device_id": "11111111-1111-4111-8111-111111111111",
+  "rule_id": "writable-executable-first-run",
+  "rule_version": "1.0.0",
+  "title": "New unsigned executable started from Downloads",
+  "severity": "medium",
+  "confidence": 0.86,
+  "status": "open",
+  "first_observed_at": "2026-07-14T08:01:00Z",
+  "last_observed_at": "2026-07-14T08:01:00Z",
+  "process_instance_id": "11111111-1111-4111-8111-111111111113",
+  "facts": [
+    "The executable had not previously been observed on this device.",
+    "The executable started from a user Downloads directory.",
+    "No trusted publisher signature was present."
+  ],
+  "inferences": [
+    "The program warrants review because writable locations are commonly used by newly downloaded software and malware."
+  ],
+  "limitations": [
+    "Defender detection history was unavailable because the sensor lacked permission.",
+    "No malware verdict has been established."
+  ],
+  "evidence": [
+    {
+      "event_id": "11111111-1111-4111-8111-111111111114",
+      "observed_at": "2026-07-14T08:01:00Z",
+      "description": "Sysmon process-start event with stable process GUID and SHA-256 identity.",
+      "coverage_quality": "complete"
+    }
+  ]
+}

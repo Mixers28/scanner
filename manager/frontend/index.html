@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Scanner Manager</title>
+    <style>
+      :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+      body { max-width: 48rem; margin: 12vh auto; padding: 0 1.5rem; background: #10141a; color: #e7edf5; }
+      main { border: 1px solid #354052; border-radius: 1rem; padding: 2rem; background: #171d26; }
+      h1 { margin-top: 0; }
+      .status { display: inline-block; padding: .35rem .7rem; border-radius: 999px; background: #263246; }
+      .ok { background: #153f2a; color: #8ff0b5; }
+      .error { background: #4b2227; color: #ffb2ba; }
+      p { line-height: 1.55; color: #b9c5d4; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Scanner Manager</h1>
+      <div id="status" class="status">Checking API…</div>
+      <p>The deployment foundation is online. Device enrollment, telemetry ingestion, and incident analysis are not enabled in this P1-T1 build.</p>
+    </main>
+    <script>
+      const status = document.querySelector("#status");
+      fetch("/api-health", { cache: "no-store" })
+        .then((response) => {
+          if (!response.ok) throw new Error("API unavailable");
+          return response.json();
+        })
+        .then(() => {
+          status.textContent = "API online";
+          status.classList.add("ok");
+        })
+        .catch(() => {
+          status.textContent = "API unavailable";
+          status.classList.add("error");
+        });
+    </script>
+  </body>
+</html>

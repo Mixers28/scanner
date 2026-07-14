@@ -1,0 +1,80 @@
+name: scanner-manager
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: manager/Dockerfile
+    environment:
+      SCANNER_CONTRACT_PATH: /app/schemas/scanner-contracts-v1.schema.json
+      SCANNER_DATABASE_HOST: postgres
+      SCANNER_DATABASE_PORT: "5432"
+      SERVICE_FQDN_API_8000:
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ..
+      dockerfile: manager/Dockerfile
+    command: ["python", "-m", "scanner_manager.worker"]
+    environment:
+      SCANNER_DATABASE_HOST: postgres
+      SCANNER_DATABASE_PORT: "5432"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-m", "scanner_manager.worker", "--check"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: scanner
+      POSTGRES_USER: scanner
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_64_POSTGRES}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    volumes:
+      - scanner-postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: frontend
+    environment:
+      SERVICE_FQDN_FRONTEND_80:
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+volumes:
+  scanner-postgres-data:
