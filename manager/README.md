@@ -25,6 +25,7 @@ only for local Compose validation and runtime checks:
 
 ```sh
 docker compose \
+  --project-directory . \
   --env-file manager/.env.example \
   -f manager/docker-compose.coolify.yml \
   config
@@ -34,6 +35,7 @@ Start the full stack with the loopback-only local override:
 
 ```sh
 docker compose \
+  --project-directory . \
   --env-file manager/.env.example \
   -f manager/docker-compose.coolify.yml \
   -f manager/docker-compose.local.yml \
@@ -48,6 +50,7 @@ Stop the local stack without deleting its PostgreSQL volume:
 
 ```sh
 docker compose \
+  --project-directory . \
   --env-file manager/.env.example \
   -f manager/docker-compose.coolify.yml \
   -f manager/docker-compose.local.yml \

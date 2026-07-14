@@ -3,7 +3,7 @@ name: scanner-manager
 services:
   api:
     build:
-      context: ..
+      context: .
       dockerfile: manager/Dockerfile
     environment:
       SCANNER_CONTRACT_PATH: /app/schemas/scanner-contracts-v1.schema.json
@@ -27,7 +27,7 @@ services:
 
   worker:
     build:
-      context: ..
+      context: .
       dockerfile: manager/Dockerfile
     command: ["python", "-m", "scanner_manager.worker"]
     environment:
@@ -62,7 +62,7 @@ services:
 
   frontend:
     build:
-      context: frontend
+      context: manager/frontend
     environment:
       SERVICE_FQDN_FRONTEND_80:
     depends_on:

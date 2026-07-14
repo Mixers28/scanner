@@ -44,7 +44,7 @@ The project requires Python 3.11 or newer.
 ```bash
 python -m pip install -e .
 python -m pytest -q
-docker compose --env-file manager/.env.example -f manager/docker-compose.coolify.yml config
+docker compose --project-directory . --env-file manager/.env.example -f manager/docker-compose.coolify.yml config
 ```
 
 These commands validate code and deployment structure only; passing them is not evidence that cross-platform detection efficacy gates are satisfied.
